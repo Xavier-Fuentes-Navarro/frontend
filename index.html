@@ -5,245 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SOD · Predicción de consumo</title>
 <style>
-:root{--ink:#172e36;--muted:#516871;--green:#00695b;--stroke:#dbe4e4;--paper:#f5f7f6;--dark:#103940}
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 system-ui,-apple-system,sans-serif}
-header{border-bottom:1px solid var(--stroke);background:white}
-.wrap{width:min(1030px,91%);margin:auto}
-header .wrap,.line,.key,.record{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header .wrap{min-height:70px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:19px;letter-spacing:.02em}
-.brand svg{height:34px;width:34px}
-.brand span{font-size:14px;color:var(--muted);font-weight:500;letter-spacing:0;border-left:1px solid var(--stroke);padding-left:12px;margin-left:4px}
-#platform{font-size:13px;font-weight:600;color:#24534e;text-align:right}
-main{padding:38px 0 32px}
-h1,h2,p{margin:0}
-h1{font-size:clamp(28px,4vw,40px);line-height:1.16;letter-spacing:-.045em;font-weight:710}
-#intro{margin:10px 0 25px;color:var(--muted);max-width:780px}
-.grid{display:grid;grid-template-columns: .95fr 1.05fr;gap:20px;align-items:stretch}
-form,section,article{background:white;border:1px solid var(--stroke);border-radius:16px;padding:26px;min-width:0}
-form{display:flex;flex-direction:column;gap:17px}
-fieldset{border:0;padding:0;margin:0;min-width:0}
-legend,label{display:block;font-size:14px;font-weight:650;margin-bottom:7px;padding:0}
-button,select,input{font:inherit;border:1px solid #bbcccd;padding:11px 12px;border-radius:8px;width:100%;margin:0;color:inherit;background:white}
-button{color:white;background:#00695b;font-weight:650;cursor:pointer;border:none;margin-top:auto;display:flex;align-items:center;justify-content:center;gap:13px;padding:13px}
-button:hover{background:#005748}
-button:disabled,select:disabled{opacity:.68}
-button:disabled{cursor:progress}
-:focus-visible{outline:3px solid #3986cc;outline-offset:3px}
-#options,#fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#options label{margin:0;position:relative;cursor:pointer}
-#options input{position:absolute;opacity:0;width:1px;height:1px}
-#options span{display:block;padding:10px 4px;font-weight:580;border-radius:8px;text-align:center;border:1px solid var(--stroke)}
-#options input:checked+span{color:#00634f;background:#e6f4f0;border-color:var(--green);box-shadow:0 0 0 .5px var(--green)}
-#options input:focus-visible+span{outline:3px solid #3986cc;outline-offset:2px}
-#fields label{font-size:13px;margin:0}
-#fields input{padding:10px 7px;font-size:15px;font-weight:450;margin-top:6px;min-width:0}
-#hint{font-size:14px;color:var(--muted)}
-#error{color:#962b14;font-size:14px}
-#error:empty,#note:empty{display:none}
-section{background:var(--dark);color:white;display:flex;flex-direction:column;gap:16px;border:0}
-section .line{flex-wrap:wrap}
-h2{font-size:18px;font-weight:650;letter-spacing:-.015em}
-#source{color:#b6edda;font-size:13px;font-weight:600}
-#result{color:#a7f5cb;font-weight:650;letter-spacing:-.04em;font-size:clamp(37px,5vw,52px);line-height:1.1;overflow-wrap:anywhere;display:block;font-variant-numeric:tabular-nums}
-#result.long{font-size:clamp(26px,4vw,36px)}
-#note,#details,#target{font-size:14px;color:#c8dedf;overflow-wrap:anywhere}
-#target{border-top:1px solid #ffffff36;padding-top:13px;margin-top:auto;font-size:13px}
-#compare{display:grid;gap:11px}
-.key{font-size:14px;font-variant-numeric:tabular-nums}
-.track{background:#315860;height:8px;margin-top:5px;border-radius:9px;overflow:hidden}
-.track i{display:block;height:100%;background:#a7f5cb;border-radius:9px}
-#obsBar{background:#9dbdec}
-article{margin-top:20px;padding:22px 26px}
-#count{font-size:13px;color:var(--muted)}
-#history{margin-top:15px}
-#empty{color:var(--muted);font-size:14px}
-details{border-top:1px solid var(--stroke)}
-summary{cursor:pointer;display:flex;align-items:center;gap:14px;padding:14px 0;font-size:14px}
-summary:before{content:'›';font-size:21px;line-height:1;color:#477376}
-details[open] summary:before{transform:rotate(90deg)}
-.record{flex:1;flex-wrap:wrap}
-.record span{flex:1;min-width:120px}
-.record b,.record time{font-variant-numeric:tabular-nums}
-.record time{color:var(--muted)}
-pre{margin:0 0 15px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f5;padding:12px;font-size:12px;border-radius:8px}
-footer{padding:18px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
-[hidden]{display:none!important}
-@media(max-width:740px){.grid{grid-template-columns:1fr;gap:14px}form,section,article{padding:19px}main{padding-top:25px}article{margin-top:14px}.brand span{display:none}header .wrap{min-height:59px}#intro{font-size:15px;margin-bottom:18px}.record{gap:6px}.record time{display:none}#options span{font-size:13px}#platform{font-size:12px}#count{white-space:nowrap}h2{font-size:17px}}
+body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100svh;background:#f3f7f6;color:#12383a;font:16px/1.5 system-ui,sans-serif}
+main{width:min(92vw,440px);padding:clamp(24px,6vw,42px);background:white;border:1px solid #d6e5e1;border-radius:22px;text-align:center;box-shadow:0 12px 40px #133c3510}
+h1{font-size:clamp(22px,5vw,27px);line-height:1.2;letter-spacing:-.03em;margin:0 0 28px}
+button{display:block;width:100%;padding:14px;background:#00695b;color:white;border:0;border-radius:12px;cursor:pointer;font:600 19px/1.4 system-ui}
+button:hover{background:#00584c}
+button:focus-visible{outline:3px solid #008b79;outline-offset:4px}
+button:disabled{opacity:.7;cursor:progress}
+output:not(:empty){display:block;margin-top:24px;overflow-wrap:anywhere;font-size:clamp(28px,6vw,38px);font-weight:650;font-variant-numeric:tabular-nums}
+output[data-status="pending"],output[data-status="error"]{font-size:16px;font-weight:500}
+output[data-status="error"]{color:#982727}
 </style>
 </head>
 <body>
-<header>
- <div class="wrap">
-  <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#00695b"/><path d="M5 20h6l4-10 5 17 4-12 2 5h5" fill="none" stroke="#baffd8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/></svg>SOD<span>Consumo eléctrico</span></div>
-  <div id="platform">Servicios locales · ONNX</div>
- </div>
-</header>
-<main class="wrap">
- <h1>Predicción de consumo energético</h1>
- <p id="intro">Compara la predicción con el valor observado en Kaggle o prueba el servicio con lecturas diarias.</p>
- <div class="grid">
-  <form id="form">
-   <div><label for="mode">Origen de los datos</label>
-    <select id="mode">
-     <option value="moodle">Kaggle · conjunto de prueba</option>
-     <option value="manual">Lecturas manuales</option>
-     <option value="demo">Lecturas diarias simuladas</option>
-     <option value="kunna-mock">Kunna · simulación fija de 0 kWh</option>
-     <option value="kunna">Kunna · conexión real con clave</option>
-    </select>
-   </div>
-   <fieldset id="samples"><legend>Muestra de prueba</legend>
-     <div id="options">
-      <label><input type="radio" name="sample" value="0" checked><span>Ejemplo 1</span></label>
-      <label><input type="radio" name="sample" value="1"><span>Ejemplo 2</span></label>
-      <label><input type="radio" name="sample" value="2"><span>Ejemplo 3</span></label>
-     </div>
-   </fieldset>
-   <fieldset id="daily" hidden><legend>Consumos anteriores al día objetivo (kWh)</legend>
-    <div id="fields">
-     <label>1 día antes<input type="number" step="any" min="0" required value="648.625"></label>
-     <label>2 días antes<input type="number" step="any" min="0" required value="635.5"></label>
-     <label>3 días antes<input type="number" step="any" min="0" required value="620.75"></label>
-    </div>
-   </fieldset>
-   <p id="hint"></p>
-   <p id="error" role="alert"></p>
-   <button id="submit" type="submit"><span id="action">Solicitar predicción</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" width="21" height="21" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
-  </form>
-  <section aria-live="polite">
-   <div class="line"><h2 id="heading">Resultado del modelo</h2><span id="source"></span></div>
-   <strong id="result">—</strong>
-   <p id="note"></p>
-   <div id="compare" hidden>
-    <div><div class="key"><span>Predicción</span><b id="pred"></b></div><div class="track"><i id="predBar"></i></div></div>
-    <div><div class="key"><span>Valor observado</span><b id="obs"></b></div><div class="track"><i id="obsBar"></i></div></div>
-   </div>
-   <p id="details" hidden></p>
-   <p id="target"></p>
-  </section>
- </div>
- <article>
-  <div class="line"><h2>Historial de la sesión</h2><span id="count">0 resultados</span></div>
-  <div id="history"><p id="empty">Al ejecutar una prueba podrás desplegar aquí sus datos de entrada y su resultado.</p></div>
- </article>
- <footer id="footer">El conjunto de Kaggle contiene 28.937 registros, de los que 4.341 se reservaron para pruebas. La precisión del modelo con totales diarios de Kunna está pendiente de validación.</footer>
+<main>
+<h1>Predicción de consumo eléctrico</h1>
+<button id="submit" type="button">Predecir</button>
+<output id="result" aria-live="polite" for="submit"></output>
 </main>
-<!-- MOTOR_LOCAL -->
 <script>
 'use strict'
-const $=id=>document.getElementById(id)
-const settings=$('form'), mode=$('mode'), portable=typeof window.calcularLocal==='function'
-const inputs=[...document.querySelectorAll('#fields input')]
-const fmt=n=>n.toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3})
-const prediction=n=>n<0.001?'Menos de 0,001':fmt(n)
-const names={moodle:'Kaggle',manual:'Manual',demo:'Datos simulados','kunna-mock':'Simulación fija',kunna:'Kunna real'}
-const hints={
- moodle:'Cada ejemplo usa tres consumos y cuatro datos de calendario. El valor observado se reserva para comparar el resultado.',
- manual:'El modelo se entrenó con registros de Kaggle. Esta prueba admite totales diarios, cuya precisión se desconoce.',
- demo:'Se generan tres lecturas diarias simuladas y el modelo calcula la predicción. Esta opción no consulta Kunna.',
- 'kunna-mock':'Prueba de interfaz con tres ceros y una respuesta fija. No se consulta Kunna ni se ejecuta el modelo.',
- kunna:'Se consultan los tres días anteriores al objetivo. A partir de las 23:00 de Madrid se estima el día siguiente. Requiere KUNNA_TOKEN en .env.'
-}
-if(portable){
- $('platform').textContent='Prueba sin conexión · JavaScript'
- mode.closest('div').hidden=true
- $('intro').textContent='Prueba el modelo de Kaggle en este navegador. El cálculo usa los pesos exportados y se ejecuta sin servicios externos.'
- $('footer').textContent='Esta demostración reproduce la red entrenada en JavaScript. El proyecto completo permite probar los servicios HTTP, ONNX Runtime y el almacenamiento. Los resultados de esta página se borran al cerrarla.'
-}
-function reset(){
- const m=mode.value, mock=m==='kunna-mock'
- if(!portable) $('intro').textContent=m==='moodle'?'Elige una muestra de Kaggle y compara la predicción del siguiente registro con el valor observado.':mock?'Comprueba el recorrido de una solicitud de prueba sin conectar con Kunna.':'Prueba el servicio con los consumos de tres días consecutivos.'
- $('daily').hidden=$('daily').disabled=m!=='manual'
- $('samples').hidden=$('samples').disabled=m!=='moodle'
- $('action').textContent=mock?'Ejecutar simulación':'Solicitar predicción'
- $('hint').textContent=hints[m]
- $('heading').textContent=mock?'Resultado simulado':'Resultado del modelo'
- $('source').textContent=names[m]
- $('result').textContent='—'
- $('result').classList.remove('long')
- $('details').hidden=$('compare').hidden=true
- $('error').textContent=''
- $('note').textContent=mock?'La respuesta de prueba será de 0,000 kWh.':'El resultado aparecerá al solicitar la predicción.'
- $('target').textContent=mock?'Simulación sin inferencia':m==='moodle'?'Siguiente registro de la serie de Kaggle':'Estimación diaria de prueba'
-}
-settings.addEventListener('change',reset)
-reset()
-const url=location.port==='8080'?'/executions':location.protocol+'//'+location.hostname+':8080/executions'
-async function execute(body){
- if(portable)return window.calcularLocal(body.example)
- if(location.protocol==='file:')throw Error('Inicia SOD y abre http://127.0.0.1 con Docker Compose.')
- const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(48000)})
- const data=await response.json()
- if(!response.ok)throw Error(data.error||'El servicio no completó la solicitud.')
- return data
-}
-function remember(x,label,result){
- $('empty')?.remove()
- const row=document.createElement('details'), summary=document.createElement('summary')
- const record=document.createElement('div')
- record.className='record'
- for(const [tag,value] of [['time',new Date(x.timestamp).toLocaleTimeString('es-ES')],['span',label],['b',result]]){
-  const el=document.createElement(tag);el.textContent=value;record.append(el)
- }
- summary.append(record)
- const data=document.createElement('pre')
- data.textContent=JSON.stringify(x,null,2)
- row.append(summary,data)
- $('history').prepend(row)
- if($('history').children.length>8)$('history').lastElementChild.remove()
- const count=$('history').children.length
- $('count').textContent=count===1?'1 resultado':count+' resultados'
-}
-settings.onsubmit=async e=>{
- e.preventDefault()
- reset()
- const m=mode.value,example=Number(settings.elements.sample.value)
- const body={mode:m,details:true}
- if(m==='moodle')body.example=example
- if(m==='manual')body.values=inputs.map(i=>i.valueAsNumber)
- mode.disabled=$('samples').disabled=$('daily').disabled=$('submit').disabled=true
- $('note').textContent=m==='kunna'?'Consultando Kunna…':'Procesando la solicitud…'
- try{
-  const x=await execute(body), d=x.details
-  if(!Number.isFinite(x.prediction)||!d||d.mode!==m)throw Error('Revisa la versión del orquestador y vuelve a iniciar SOD.')
-  const title=m==='moodle'?'Kaggle · Ejemplo '+(example+1):names[m]
-  const value=x.simulated?fmt(x.prediction):prediction(x.prediction)
-  const result=value+(m==='moodle'?'':' kWh')
-  $('result').textContent=result
-  $('result').classList.toggle('long',result.length>10)
-  $('source').textContent=title
-  $('note').textContent=''
-  if(m==='moodle'){
-   const max=Math.max(d.observed,x.prediction,1e-12)
-   $('pred').textContent=value
-   $('obs').textContent=fmt(d.observed)
-   $('predBar').style.width=x.prediction/max*100+'%'
-   $('obsBar').style.width=d.observed/max*100+'%'
-   $('compare').hidden=false
-   $('details').hidden=false
-   $('details').textContent='Diferencia absoluta de '+fmt(Math.abs(x.prediction-d.observed))
-   $('target').textContent='Línea '+d.line+' de los CSV de Kaggle · '+(portable?'Cálculo local':'ONNX Runtime')
-  }else if(x.simulated){
-   $('note').textContent='Respuesta fija de prueba. No se ha consultado Kunna ni se ha ejecutado el modelo.'
-   $('target').textContent='KUNNA-DEMO-0000 · Identificador ficticio'
-  }else{
-   $('note').textContent='Lecturas en kWh, de la más reciente a la más antigua · '+d.features.slice(0,3).map(fmt).join(' / ')
-   $('details').hidden=false
-   $('details').textContent=(d.features.slice(0,3).some(v=>v>158.27)?'Hay lecturas por encima del máximo de entrenamiento (158,27). ':'')+'La precisión diaria no se ha validado. Una salida cercana a cero no confirma un consumo nulo.'
-   $('target').textContent='Día objetivo · '+d.predictionDate.slice(0,10).split('-').reverse().join('/')
-  }
-  remember(x,title,result)
- }catch(err){
-  $('note').textContent='No se ha obtenido un resultado.'
-  $('error').textContent=err.name==='TypeError'?'No se pudo contactar con el orquestador. Comprueba el puerto 8080.':err.message
- }finally{
-  mode.disabled=$('submit').disabled=false
-  $('samples').disabled=m!=='moodle'
-  $('daily').disabled=m!=='manual'
- }
-}
+const button=document.getElementById('submit')
+const result=document.getElementById('result')
+button.addEventListener('click',async()=>{
+  button.disabled=true
+  result.dataset.status='pending'
+  result.textContent='Calculando…'
+  try{
+    const url=new URL('/executions',location.origin)
+    url.port='8080'
+    const response=await fetch(url,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:'{}',signal:AbortSignal.timeout(48000)
+    })
+    const data=await response.json()
+    if(!response.ok) throw new Error(data.error||'El servicio no completó la solicitud.')
+    if(data.simulated||!Number.isFinite(data.prediction)) throw new Error('No se recibió una predicción válida del modelo.')
+    result.dataset.status='ok'
+    result.textContent=data.prediction.toLocaleString('es-ES',{maximumSignificantDigits:7})
+  }catch(error){
+    result.dataset.status='error'
+    result.textContent=error instanceof TypeError?'No se pudo contactar con el orquestador. Comprueba el puerto 8080.':error.message
+  }finally{button.disabled=false}
+})
 </script>
 </body>
 </html>
