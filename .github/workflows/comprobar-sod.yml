@@ -1,0 +1,158 @@
+name: SOD - Docker Compose y navegador (datos sintéticos)
+on:
+  push:
+    branches: ['pruebas/integracion-sod-b4df16a']
+    paths: ['.github/workflows/comprobar-sod.yml']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PORT_FRONTEND: "8090"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Xavier-Fuentes-Navarro/prediction-service
+          ref: 4aecab9d3b84b5562a57600bcc62acd2c7f004ae
+          path: prediction-service
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Xavier-Fuentes-Navarro/orchestrator-service
+          ref: 8880c7b8605525484a81c99b33c039b7b155f770
+          path: orchestrator-service
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Xavier-Fuentes-Navarro/acquisition-service
+          ref: 2492cea9b886d2e0d881aa606e593c5093705008
+          path: acquisition-service
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Xavier-Fuentes-Navarro/frontend
+          ref: b4df16a429b4396d18ca18f1a1c200c65928b1ac
+          path: frontend
+          persist-credentials: false
+      - name: Validar Compose y preparar entorno de pruebas
+        run: |
+          docker compose version
+          docker compose -f orchestrator-service/compose.yaml config --quiet
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet numpy==1.26.4 scikit-learn==1.5.2 onnx==1.17.0 playwright==1.51.0
+          google-chrome --version
+      - name: Entrenar un MLP efímero con datos sintéticos
+        working-directory: prediction-service
+        run: |
+          ../.venv/bin/python - <<'PY'
+          import csv,math
+          series=[3+1.6*math.cos(i*math.pi/12)+.1*math.sin(i) for i in range(510)]
+          with open('X.csv','w') as f,open('y.csv','w') as g:
+              x,y=csv.writer(f),csv.writer(g)
+              x.writerow(['consumo_t','consumo_t-1','consumo_t-2','hora','dia_semana','mes','dia_mes'])
+              y.writerow(['target_t+1'])
+              for i in range(2,506):
+                  x.writerow([series[i],series[i-1],series[i-2],i%24,i//24%7,1,1+i//24])
+                  y.writerow([series[i+1]])
+          PY
+          ../.venv/bin/python train.py X.csv y.csv
+          mkdir -p ../acquisition-service/model
+          cp model/report.json ../acquisition-service/model/
+      - name: Construir y arrancar MongoDB, servicios y Nginx
+        run: docker compose -f orchestrator-service/compose.yaml up --build -d
+      - name: Probar formularios en Chrome, comparar predicciones y confirmar registros
+        run: |
+          export CHROME="$(command -v google-chrome)"
+          .venv/bin/python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import json,os,math,time,urllib.request
+          url='http://127.0.0.1:'+os.getenv('PORT_FRONTEND','8090')+'/'
+          api='http://127.0.0.1:8080'
+          def fetch(path,body=None):
+              req=urllib.request.Request(path, data=json.dumps(body).encode() if body else None,headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=10) as r: return json.load(r)
+          for endpoint in ['http://127.0.0.1:3001/health','http://127.0.0.1:3002/ready',api+'/health',url]:
+              for attempt in range(90):
+                  try:
+                      with urllib.request.urlopen(endpoint,timeout=3) as r: assert r.status==200
+                      break
+                  except Exception:
+                      if attempt==89:raise
+                      time.sleep(1)
+              print('OK',endpoint)
+          report=json.loads(Path('prediction-service/model/report.json').read_text())
+          assert report==fetch(api+'/model')
+          assert len(report['examples'])==3
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=os.environ['CHROME'],args=['--disable-dev-shm-usage'])
+              for width in [1280,375]:
+                  page=browser.new_page(viewport={'width':width,'height':845},locale='es-ES')
+                  errors=[]
+                  page.on('pageerror',lambda e: errors.append(str(e)))
+                  page.set_default_timeout(12000)
+                  page.goto(url)
+                  assert page.locator('#mode').input_value()=='moodle'
+                  def submit(mode):
+                      with page.expect_response(api+'/executions') as req:
+                          page.click('#submit')
+                      page.wait_for_function('!document.getElementById("submit").disabled')
+                      response=req.value
+                      assert response.request.method=='POST' and response.request.post_data_json['mode']==mode
+                      assert response.headers['access-control-allow-origin']==url.rstrip('/')
+                      if mode=='kunna':
+                          assert response.status==502 and 'KUNNA_TOKEN' in page.inner_text('#error')
+                          return
+                      assert response.status==200 and not page.inner_text('#error'),page.inner_text('#error')
+                      result=response.json()
+                      assert result['details']['mode']==mode
+                      assert json.loads(page.locator('#history pre').first.text_content())==result
+                      row=next(i for i in fetch(api+'/history') if i['id']==result['predictionId'])
+                      sample=next(i for i in fetch('http://127.0.0.1:3001/measurements') if i['id']==result['dataId'])
+                      assert row['prediction']==result['prediction'] and row['dataId']==sample['id']
+                      assert row['features']==sample['features']==result['details']['features']
+                      assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+                      return result
+                  for i,item in enumerate(report['examples']):
+                      page.locator('#options label').nth(i).click()
+                      data=submit('moodle')
+                      assert data['details']['features']==item['sample']
+                      assert data['details']['observed']==item['observed']
+                      assert math.isclose(data['prediction'],item['expected'],rel_tol=1e-4,abs_tol=1e-4)
+                      assert page.locator('#compare').is_visible()
+                      def fmt(n):
+                          return page.evaluate("n=>n.toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3})",n)
+                      displayed='Menos de 0,001' if data['prediction']<0.001 else fmt(data['prediction'])
+                      assert displayed==page.inner_text('#result')==page.inner_text('#pred')
+                      assert page.inner_text('#obs')==fmt(item['observed'])
+                      print('OK',width,'ejemplo',i+1,displayed,'observado',page.inner_text('#obs'))
+                      if i==1:page.screenshot(path='check-'+str(width)+'.png',full_page=True)
+                  for mode in ['manual','demo','kunna-mock','kunna']:
+                      page.select_option('#mode',mode)
+                      if mode=='manual':
+                          for i,v in enumerate(['2.3','2.1','1.25']):page.locator('#fields input').nth(i).fill(v)
+                      data=submit(mode)
+                      if mode=='manual':
+                          assert data['details']['features'][:3]==[2.3,2.1,1.25]
+                          pred=fetch('http://127.0.0.1:3002/predictions',dict(features=data['details']['features']))
+                          assert data['prediction']==pred['prediction']
+                      if mode=='kunna-mock':assert data['simulated'] and data['prediction']==0
+                      print('OK',width,mode,page.inner_text('#result'),page.inner_text('#error'))
+                  assert page.locator('#history details').count()==6
+                  assert not errors,errors
+                  page.close()
+              browser.close()
+          print('OK SOD navegador, solicitudes y persistencia')
+          PY
+          docker compose -f orchestrator-service/compose.yaml exec -T mongo mongosh sod --quiet --eval 'if (db.predictions.countDocuments() < 12 || db.prepared_samples.countDocuments() < 12) { quit(1) } print("OK MongoDB")'
+      - name: Estado final y cierre de los contenedores de prueba
+        if: always()
+        working-directory: orchestrator-service
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=20
+          docker compose down -v
